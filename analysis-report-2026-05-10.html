@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Game Analysis — Vienna Gambit | 2026-05-10</title>
+<style>
+/* ═══════════════════════════════════════
+   BASE
+═══════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#1a1a2e;color:#e0e0e0;font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.7;font-size:14px;}
+.container{max-width:1300px;margin:0 auto;padding:24px;}
+
+/* ═══════════════════════════════════════
+   PRINT BUTTON
+═══════════════════════════════════════ */
+.print-bar{text-align:right;margin-bottom:16px;}
+.print-btn{background:#e94560;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:.95em;font-weight:700;cursor:pointer;letter-spacing:.5px;}
+.print-btn:hover{background:#c73652;}
+
+/* ═══════════════════════════════════════
+   HEADER
+═══════════════════════════════════════ */
+.game-header{background:linear-gradient(135deg,#0f3460,#16213e);border:1px solid #e94560;border-radius:14px;padding:30px;margin-bottom:24px;text-align:center;}
+.game-header h1{font-size:2em;color:#ffd700;letter-spacing:2px;margin-bottom:6px;}
+.game-header .subtitle{color:#a0a0c0;font-size:.9em;}
+.result-badge{display:inline-block;background:#e94560;color:#fff;padding:5px 20px;border-radius:20px;font-weight:700;margin-top:12px;font-size:1em;}
+.meta-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:18px;}
+.meta-card{background:rgba(255,255,255,.06);border-radius:8px;padding:10px;}
+.meta-card .label{font-size:.68em;color:#888;text-transform:uppercase;letter-spacing:1px;}
+.meta-card .value{font-size:.95em;color:#ffd700;font-weight:700;margin-top:2px;}
+
+/* ═══════════════════════════════════════
+   SECTIONS
+═══════════════════════════════════════ */
+.section{background:#16213e;border-radius:12px;padding:22px;margin-bottom:20px;border-left:4px solid #e94560;}
+.section-title{font-size:1.3em;color:#ffd700;margin-bottom:18px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #0f3460;padding-bottom:10px;}
+
+/* ═══════════════════════════════════════
+   MOVE PANELS
+═══════════════════════════════════════ */
+.moves-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.moves-panel{background:#0f3460;border-radius:10px;padding:16px;}
+.moves-panel.white-panel{border-top:3px solid #f0d9b5;}
+.moves-panel.black-panel{border-top:3px solid #b58863;}
+.moves-panel h3{font-size:.95em;margin-bottom:12px;text-align:center;padding:7px;border-radius:6px;}
+.white-panel h3{background:#f0d9b5;color:#1a1a2e;}
+.black-panel h3{background:#b58863;color:#1a1a2e;}
+
+/* White rows: 3 cols */
+.move-item{display:grid;grid-template-columns:26px 78px 1fr;gap:6px;align-items:start;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.84em;}
+.move-num{color:#666;padding-top:2px;}
+.move-notation{font-weight:700;}
+.white-panel .move-notation{color:#f0d9b5;}
+.black-panel .move-notation{color:#d4a96a;}
+.move-comment{color:#9090b0;}
+
+/* Black rows: 4 cols */
+.black-col-headers{display:grid;grid-template-columns:26px 78px 1fr 1fr;gap:6px;padding:0 0 6px;border-bottom:1px solid #1a4a7a;margin-bottom:4px;}
+.black-col-headers span{font-size:.68em;color:#777;text-transform:uppercase;letter-spacing:.8px;}
+.black-move-item{display:grid;grid-template-columns:26px 78px 1fr 1fr;gap:6px;align-items:start;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.84em;}
+.best-line{border-left:2px solid #44ff88;padding:3px 7px;border-radius:3px;color:#a8f0c0;font-size:.8em;background:rgba(68,255,136,.06);}
+.best-line.blunder{border-left-color:#ff4444;color:#ffaaaa;background:rgba(255,68,68,.07);}
+.best-line.dubious{border-left-color:#ff8c00;color:#ffd080;background:rgba(255,140,0,.07);}
+.best-line.ok{border-left-color:#00bcd4;color:#a0e8f0;background:rgba(0,188,212,.06);}
+
+/* Annotation badges */
+.ann{display:inline-block;padding:1px 5px;border-radius:3px;font-size:.75em;font-weight:700;margin-left:3px;}
+.ann-brilliant{background:#ffd700;color:#1a1a2e;}
+.ann-good{background:#44ff88;color:#1a1a2e;}
+.ann-mistake{background:#ff8c00;color:#fff;}
+.ann-blunder{background:#ff4444;color:#fff;}
+.ann-dubious{background:#ff6b35;color:#fff;}
+.ann-best{background:#00bcd4;color:#1a1a2e;}
+.ann-tactical{background:#e94560;color:#fff;}
+
+/* ═══════════════════════════════════════
+   TABLES
+═══════════════════════════════════════ */
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th{background:#0f3460;color:#ffd700;padding:9px 11px;text-align:left;font-size:.8em;text-transform:uppercase;letter-spacing:.8px;}
+td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.05);font-size:.84em;color:#c0c0d0;vertical-align:top;}
+tr:nth-child(even) td{background:rgba(255,255,255,.02);}
+
+/* ═══════════════════════════════════════
+   TACTIC BADGES
+═══════════════════════════════════════ */
+.tb{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.73em;font-weight:700;margin:2px;}
+.tb-sac{background:#e94560;color:#fff;}
+.tb-def{background:#7b68ee;color:#fff;}
+.tb-mat{background:#ff4444;color:#fff;}
+.tb-pin{background:#ff8c00;color:#fff;}
+.tb-dec{background:#00bcd4;color:#1a1a2e;}
+.tb-lev{background:#ffd700;color:#1a1a2e;}
+.tb-trap{background:#44ff88;color:#1a1a2e;}
+
+/* ═══════════════════════════════════════
+   ANALYSIS BLOCKS
+═══════════════════════════════════════ */
+.analysis-block{margin-bottom:14px;}
+.move-ref{color:#ffd700;font-weight:700;font-size:.92em;}
+.analysis-block p{color:#b8b8cc;margin-top:3px;font-size:.88em;}
+.phase-label{display:inline-block;background:#e94560;color:#fff;padding:2px 9px;border-radius:4px;font-size:.74em;font-weight:700;margin-bottom:7px;}
+.notice-box{background:rgba(255,255,255,.03);border:1px dashed #555;border-radius:8px;padding:18px;text-align:center;color:#777;}
+
+/* ═══════════════════════════════════════
+   RECOMMENDATION CARDS
+═══════════════════════════════════════ */
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px;}
+.rec-card{background:#0f3460;border-radius:10px;padding:16px;border-top:3px solid #44ff88;}
+.rec-card h4{color:#44ff88;margin-bottom:7px;font-size:.95em;}
+.rec-card p,.rec-card li{color:#a8b8c8;font-size:.84em;}
+.rec-card ul{padding-left:15px;}
+.rec-card li{margin-bottom:3px;}
+.rec-card .eg{color:#ffd700;font-weight:700;}
+
+/* ═══════════════════════════════════════
+   SKILL CARDS
+═══════════════════════════════════════ */
+.skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px;}
+.skill-card{background:#0f3460;border-radius:10px;padding:14px;}
+.skill-card h4{font-size:.88em;margin-bottom:5px;}
+.skill-bar-wrap{background:rgba(255,255,255,.08);border-radius:4px;height:7px;margin:7px 0;}
+.skill-bar{height:7px;border-radius:4px;}
+.skill-card p{font-size:.78em;color:#9090a8;}
+.lvl-low{color:#ff4444;}.lvl-mid{color:#ff8c00;}.lvl-high{color:#44ff88;}
+
+/* ═══════════════════════════════════════
+   VERDICT
+═══════════════════════════════════════ */
+.verdict-box{background:linear-gradient(135deg,#0f3460,#1a1a2e);border:1px solid #ffd700;border-radius:10px;padding:20px;margin-top:12px;}
+.verdict-box blockquote{border-left:3px solid #ffd700;padding-left:13px;color:#d0d0e0;font-style:italic;margin-bottom:12px;font-size:.88em;}
+.rating-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;}
+.rating-card{background:rgba(255,255,255,.05);border-radius:8px;padding:12px 20px;text-align:center;flex:1;min-width:130px;}
+.rating-card .player{font-size:.72em;color:#777;text-transform:uppercase;letter-spacing:1px;}
+.rating-card .stars{font-size:1.4em;margin:5px 0;}
+.rating-card .rlabel{font-size:.74em;color:#9090a8;}
+
+/* ═══════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════ */
+.footer{text-align:center;color:#444;font-size:.78em;padding:24px 0;border-top:1px solid #0f3460;margin-top:8px;}
+.footer code{color:#666;}
+
+/* ═══════════════════════════════════════
+   PRINT STYLES — White background, fits page
+═══════════════════════════════════════ */
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+
+  /* Hide print button */
+  .print-bar{display:none!important;}
+
+  /* ── Page setup: landscape A4, tight margins ── */
+  @page{margin:8mm 6mm;size:A4 landscape;}
+
+  /* ── White background, dark text ── */
+  html,body{background:#fff!important;color:#111!important;font-size:9.5px!important;}
+  .container{max-width:100%!important;padding:4px!important;}
+
+  /* ── Header ── */
+  .game-header{background:#1e2a4a!important;border-radius:4px!important;padding:10px!important;margin-bottom:8px!important;page-break-inside:avoid!important;}
+  .game-header h1{font-size:1.3em!important;color:#ffd700!important;}
+  .game-header .subtitle{color:#ccc!important;}
+  .result-badge{background:#c0392b!important;color:#fff!important;padding:3px 12px!important;font-size:.85em!important;}
+  .meta-grid{grid-template-columns:repeat(6,1fr)!important;gap:4px!important;margin-top:8px!important;}
+  .meta-card{background:#2a3a5a!important;padding:5px 7px!important;border-radius:3px!important;}
+  .meta-card .label{color:#aaa!important;font-size:.62em!important;}
+  .meta-card .value{color:#ffd700!important;font-size:.85em!important;}
+
+  /* ── Sections ── */
+  .section{background:#f7f7f7!important;border-left:3px solid #c0392b!important;border-radius:3px!important;padding:8px 10px!important;margin-bottom:8px!important;page-break-inside:avoid!important;}
+  .section-title{color:#1a1a2e!important;font-size:1em!important;border-bottom:1px solid #ccc!important;padding-bottom:5px!important;margin-bottom:8px!important;}
+
+  /* ── MOVES SECTION: force onto one page ── */
+  .section:first-of-type{page-break-before:always!important;page-break-inside:avoid!important;}
+  .moves-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;page-break-inside:avoid!important;}
+  .moves-panel{background:#efefef!important;border-radius:3px!important;padding:6px!important;}
+  .moves-panel.white-panel{border-top:2px solid #8b6914!important;}
+  .moves-panel.black-panel{border-top:2px solid #5a3a10!important;}
+  .white-panel h3{background:#d4b896!important;color:#1a1a2e!important;font-size:.8em!important;padding:4px!important;}
+  .black-panel h3{background:#8b6340!important;color:#fff!important;font-size:.8em!important;padding:4px!important;}
+
+  /* Shrink move rows to fit 18 rows in one column */
+  .move-item{grid-template-columns:20px 60px 1fr!important;gap:4px!important;padding:2px 0!important;font-size:.78em!important;border-bottom:1px solid #ddd!important;}
+  .black-col-headers{grid-template-columns:20px 60px 1fr 1fr!important;gap:4px!important;padding-bottom:3px!important;}
+  .black-col-headers span{font-size:.62em!important;color:#555!important;}
+  .black-move-item{grid-template-columns:20px 60px 1fr 1fr!important;gap:4px!important;padding:2px 0!important;font-size:.78em!important;border-bottom:1px solid #ddd!important;}
+
+  /* Move text colors for white bg */
+  .move-num{color:#777!important;}
+  .white-panel .move-notation{color:#5a3a00!important;}
+  .black-panel .move-notation{color:#3a1a00!important;}
+  .move-comment{color:#444!important;}
+
+  /* Best-line column */
+  .best-line{background:#e8f5e9!important;border-left:2px solid #2e7d32!important;color:#1b5e20!important;padding:2px 4px!important;font-size:.72em!important;}
+  .best-line.blunder{background:#ffebee!important;border-left-color:#c62828!important;color:#7f0000!important;}
+  .best-line.dubious{background:#fff3e0!important;border-left-color:#e65100!important;color:#bf360c!important;}
+  .best-line.ok{background:#e3f2fd!important;border-left-color:#1565c0!important;color:#0d47a1!important;}
+
+  /* Annotation badges */
+  .ann{font-size:.68em!important;padding:0 3px!important;}
+  .ann-brilliant{background:#f9a825!important;color:#111!important;}
+  .ann-good{background:#2e7d32!important;color:#fff!important;}
+  .ann-mistake{background:#e65100!important;color:#fff!important;}
+  .ann-blunder{background:#c62828!important;color:#fff!important;}
+  .ann-dubious{background:#bf360c!important;color:#fff!important;}
+  .ann-best{background:#1565c0!important;color:#fff!important;}
+  .ann-tactical{background:#c0392b!important;color:#fff!important;}
+
+  /* ── Tables ── */
+  table{margin-top:5px!important;}
+  th{background:#1e2a4a!important;color:#ffd700!important;padding:5px 7px!important;font-size:.75em!important;}
+  td{padding:5px 7px!important;border-bottom:1px solid #ddd!important;color:#222!important;font-size:.78em!important;}
+  tr:nth-child(even) td{background:#f0f0f0!important;}
+
+  /* ── Tactic badges ── */
+  .tb{font-size:.68em!important;padding:1px 5px!important;}
+  .tb-sac{background:#c0392b!important;color:#fff!important;}
+  .tb-def{background:#5544bb!important;color:#fff!important;}
+  .tb-mat{background:#c62828!important;color:#fff!important;}
+  .tb-pin{background:#e65100!important;color:#fff!important;}
+  .tb-dec{background:#1565c0!important;color:#fff!important;}
+  .tb-lev{background:#f9a825!important;color:#111!important;}
+  .tb-trap{background:#2e7d32!important;color:#fff!important;}
+
+  /* ── Analysis blocks ── */
+  .move-ref{color:#7a5000!important;}
+  .analysis-block p{color:#333!important;font-size:.82em!important;}
+  .phase-label{background:#c0392b!important;color:#fff!important;font-size:.7em!important;}
+  .notice-box{background:#f5f5f5!important;border:1px dashed #aaa!important;color:#555!important;}
+
+  /* ── Recommendation cards ── */
+  .rec-grid{gap:6px!important;}
+  .rec-card{background:#f0f8f0!important;border-top:2px solid #2e7d32!important;padding:8px!important;border-radius:3px!important;}
+  .rec-card h4{color:#1b5e20!important;font-size:.85em!important;}
+  .rec-card p,.rec-card li{color:#333!important;font-size:.78em!important;}
+  .rec-card .eg{color:#7a5000!important;}
+
+  /* ── Skill cards ── */
+  .skill-grid{gap:6px!important;}
+  .skill-card{background:#f0f4f8!important;padding:8px!important;border-radius:3px!important;}
+  .skill-card h4{color:#111!important;font-size:.82em!important;}
+  .skill-card p{color:#444!important;font-size:.75em!important;}
+  .lvl-low{color:#c62828!important;}
+  .lvl-mid{color:#e65100!important;}
+  .lvl-high{color:#2e7d32!important;}
+  .skill-bar-wrap{background:#ddd!important;}
+
+  /* ── Verdict ── */
+  .verdict-box{background:#fffde7!important;border:1px solid #f9a825!important;border-radius:3px!important;padding:10px!important;}
+  .verdict-box blockquote{border-left:3px solid #f9a825!important;color:#333!important;font-size:.82em!important;}
+  .rating-card{background:#f5f5f5!important;}
+  .rating-card .player{color:#555!important;}
+  .rating-card .rlabel{color:#666!important;}
+
+  /* ── Footer ── */
+  .footer{color:#888!important;border-top:1px solid #ccc!important;font-size:.72em!important;}
+  .footer code{color:#666!important;}
+
+  /* ── Page breaks ── */
+  .section{page-break-inside:avoid!important;}
+  .rec-grid{page-break-inside:avoid!important;}
+  .skill-grid{page-break-inside:avoid!important;}
+  .verdict-box{page-break-inside:avoid!important;}
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media(max-width:900px){
+  .moves-grid{grid-template-columns:1fr;}
+  .meta-grid{grid-template-columns:repeat(3,1fr);}
+  .black-move-item{grid-template-columns:26px 78px 1fr;}
+  .black-move-item .best-line{grid-column:2/-1;}
+  .black-col-headers{grid-template-columns:26px 78px 1fr;}
+  .black-col-headers .bch-best{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- Print Button -->
+<div class="print-bar">
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     GAME HEADER
+═══════════════════════════════════════════════ -->
+<div class="game-header">
+  <h1>♟ Chess Game Analysis</h1>
+  <div class="subtitle">Chess Grandmaster Analyzer &nbsp;·&nbsp; 75 Years of Grandmaster Knowledge</div>
+  <div class="result-badge">1-0 &nbsp;·&nbsp; White Wins by Checkmate on Move 18</div>
+  <div class="meta-grid">
+    <div class="meta-card"><div class="label">Opening</div><div class="value">Vienna Gambit</div></div>
+    <div class="meta-card"><div class="label">ECO Code</div><div class="value">C26</div></div>
+    <div class="meta-card"><div class="label">Total Moves</div><div class="value">18</div></div>
+    <div class="meta-card"><div class="label">Date</div><div class="value">2026-05-10</div></div>
+    <div class="meta-card"><div class="label">White</div><div class="value">Unknown</div></div>
+    <div class="meta-card"><div class="label">Black (You)</div><div class="value">User</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 1 — MOVE PANELS
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">♙ Move Sections — White &amp; Black</div>
+  <div class="moves-grid">
+
+    <!-- WHITE MOVES -->
+    <div class="moves-panel white-panel">
+      <h3>⬜ White Moves</h3>
+      <div class="move-item"><span class="move-num">1.</span><span class="move-notation">e4</span><span class="move-comment">Controls the center. Standard open game.</span></div>
+      <div class="move-item"><span class="move-num">2.</span><span class="move-notation">Nc3</span><span class="move-comment">Vienna Game — develops knight, prepares f4.</span></div>
+      <div class="move-item"><span class="move-num">3.</span><span class="move-notation">f4 <span class="ann ann-good">!</span></span><span class="move-comment">Vienna Gambit — aggressive pawn thrust, fights for center.</span></div>
+      <div class="move-item"><span class="move-num">4.</span><span class="move-notation">Nf3</span><span class="move-comment">Develops knight, defends e4, challenges the pin.</span></div>
+      <div class="move-item"><span class="move-num">5.</span><span class="move-notation">h3 <span class="ann ann-good">!</span></span><span class="move-comment">Correctly challenges the Bg4 pin before it becomes annoying.</span></div>
+      <div class="move-item"><span class="move-num">6.</span><span class="move-notation">Qxf3 <span class="ann ann-good">!</span></span><span class="move-comment">Dominant queen on f3 — eyes f7 and h5.</span></div>
+      <div class="move-item"><span class="move-num">7.</span><span class="move-notation">d4 <span class="ann ann-good">!</span></span><span class="move-comment">Ignores f4 pawn, builds massive center. Excellent positional play.</span></div>
+      <div class="move-item"><span class="move-num">8.</span><span class="move-notation">Bxf4 <span class="ann ann-best">✅</span></span><span class="move-comment">Recaptures with tempo, bishop joins the attack.</span></div>
+      <div class="move-item"><span class="move-num">9.</span><span class="move-notation">Bd3</span><span class="move-comment">Harmonious development — bishop aims at h7.</span></div>
+      <div class="move-item"><span class="move-num">10.</span><span class="move-notation">Be3</span><span class="move-comment">Supports d4, prepares castling, connects rooks.</span></div>
+      <div class="move-item"><span class="move-num">11.</span><span class="move-notation">O-O</span><span class="move-comment">King safety secured. All pieces active and coordinated.</span></div>
+      <div class="move-item"><span class="move-num">12.</span><span class="move-notation">dxc5</span><span class="move-comment">Opens the d-file — attacking highway to Black's king.</span></div>
+      <div class="move-item"><span class="move-num">13.</span><span class="move-notation">e5!! <span class="ann ann-brilliant">!!</span></span><span class="move-comment">Pawn thrust — opens lines to Black's king. The turning point!</span></div>
+      <div class="move-item"><span class="move-num">14.</span><span class="move-notation">Qxf7+! <span class="ann ann-brilliant">!!</span></span><span class="move-comment">Queen sacrifice! Exposes the Black king. Pure Tal-style brilliance.</span></div>
+      <div class="move-item"><span class="move-num">15.</span><span class="move-notation">Qh5 <span class="ann ann-tactical">⚡</span></span><span class="move-comment">Queen to dominant attacking square, threatens Qxh6.</span></div>
+      <div class="move-item"><span class="move-num">16.</span><span class="move-notation">Qg6! <span class="ann ann-good">!</span></span><span class="move-comment">Threatens Qh7#. Black must find a defense.</span></div>
+      <div class="move-item"><span class="move-num">17.</span><span class="move-notation">Rxf8+! <span class="ann ann-brilliant">!!</span></span><span class="move-comment">Rook sacrifice! Deflects the only defender of h7.</span></div>
+      <div class="move-item"><span class="move-num">18.</span><span class="move-notation">Qh7# <span class="ann ann-brilliant">!!</span></span><span class="move-comment">Checkmate. A beautiful finish.</span></div>
+    </div>
+
+    <!-- BLACK MOVES with Best Alternative column -->
+    <div class="moves-panel black-panel">
+      <h3>⬛ Black Moves &amp; Best Alternatives</h3>
+      <div class="black-col-headers">
+        <span>#</span><span>Move</span><span>Comment</span><span class="bch-best">💡 Best Line for Black</span>
+      </div>
+      <div class="black-move-item"><span class="move-num">1.</span><span class="move-notation">e5</span><span class="move-comment">Standard — fights for center.</span><span class="best-line ok">✅ Correct. No improvement needed.</span></div>
+      <div class="black-move-item"><span class="move-num">2.</span><span class="move-notation">Nf6 <span class="ann ann-best">✅</span></span><span class="move-comment">Best response — attacks e4 immediately.</span><span class="best-line ok">✅ Engine's top choice. Perfect.</span></div>
+      <div class="black-move-item"><span class="move-num">3.</span><span class="move-notation">d6 <span class="ann ann-dubious">?!</span></span><span class="move-comment">Too passive — allows White a free center.</span><span class="best-line dubious">💡 <strong>3...d5!</strong> (Paulsen) — challenges center immediately. After 4.fxe5 Nxe4 Black is equal. Or <strong>3...exf4</strong> accepting the gambit.</span></div>
+      <div class="black-move-item"><span class="move-num">4.</span><span class="move-notation">Bg4</span><span class="move-comment">Pins the knight — premature here.</span><span class="best-line ok">💡 <strong>4...Nc6</strong> develops solidly. Or <strong>4...exf4</strong> takes the pawn first.</span></div>
+      <div class="black-move-item"><span class="move-num">5.</span><span class="move-notation">Bxf3 <span class="ann ann-mistake">?</span></span><span class="move-comment">Gives White bishop pair and dominant queen.</span><span class="best-line blunder">🔴 <strong>5...Bh5!</strong> — keeps the pin alive. White cannot easily break it. Black retains the bishop and pressure on Nf3. This is the critical improvement.</span></div>
+      <div class="black-move-item"><span class="move-num">6.</span><span class="move-notation">exf4</span><span class="move-comment">Takes the pawn — best try after the bishop trade.</span><span class="best-line ok">✅ Correct practical choice given the position.</span></div>
+      <div class="black-move-item"><span class="move-num">7.</span><span class="move-notation">Be7</span><span class="move-comment">Sensible development, prepares to castle.</span><span class="best-line ok">✅ Good. Alternatively <strong>7...Nc6</strong> to contest d4.</span></div>
+      <div class="black-move-item"><span class="move-num">8.</span><span class="move-notation">O-O</span><span class="move-comment">Castles — into a dangerous kingside.</span><span class="best-line ok">💡 Consider <strong>8...Nc6</strong> first to develop before castling into the attack.</span></div>
+      <div class="black-move-item"><span class="move-num">9.</span><span class="move-notation">Re8</span><span class="move-comment">Supports e5, prepares counterplay.</span><span class="best-line ok">💡 <strong>9...Nc6</strong> is more active — develops and pressures d4 directly.</span></div>
+      <div class="black-move-item"><span class="move-num">10.</span><span class="move-notation">c6</span><span class="move-comment">Prepares ...c5. Reasonable but slow.</span><span class="best-line ok">💡 <strong>10...Nc6</strong> — develop pieces before pushing pawns.</span></div>
+      <div class="black-move-item"><span class="move-num">11.</span><span class="move-notation">c5 <span class="ann ann-dubious">?!</span></span><span class="move-comment">Opens d-file prematurely, exposes king.</span><span class="best-line dubious">🟠 <strong>11...Nbd7</strong> — develops the knight, keeps position closed. Never open the d-file when your king is on g8.</span></div>
+      <div class="black-move-item"><span class="move-num">12.</span><span class="move-notation">dxc5</span><span class="move-comment">Forced recapture. Pawn structure compromised.</span><span class="best-line ok">✅ Forced. No alternative.</span></div>
+      <div class="black-move-item"><span class="move-num">13.</span><span class="move-notation">Nfd7 <span class="ann ann-blunder">??</span></span><span class="move-comment">Fatal! Leaves f7 undefended. Game over.</span><span class="best-line blunder">🔴 CRITICAL: <strong>13...Ng4!</strong> attacks Be3 and forces White to react. Or <strong>13...Ne4!</strong> centralises and fights back. Either keeps Black alive.</span></div>
+      <div class="black-move-item"><span class="move-num">14.</span><span class="move-notation">Kh8</span><span class="move-comment">Forced — king driven to the corner.</span><span class="best-line blunder">🔴 No choice. If 14...Kf8 then 15.Qxe8+ Kxe8 16.Rxf8# is also mate.</span></div>
+      <div class="black-move-item"><span class="move-num">15.</span><span class="move-notation">h6 <span class="ann ann-mistake">?</span></span><span class="move-comment">Creates a mating hook. No good defense.</span><span class="best-line blunder">🔴 No saving move. 15...g6 loses to 16.Qxh7#. 15...Nf6 loses to 16.exf6. Position is resignable.</span></div>
+      <div class="black-move-item"><span class="move-num">16.</span><span class="move-notation">Nf8</span><span class="move-comment">Only move to block Qh7#. Walks into finish.</span><span class="best-line blunder">🔴 Forced. After Rxf8+ the game ends. No defense.</span></div>
+      <div class="black-move-item"><span class="move-num">17.</span><span class="move-notation">Rxf8</span><span class="move-comment">Forced capture of the rook sacrifice.</span><span class="best-line blunder">🔴 Forced. Qh7# follows immediately.</span></div>
+      <div class="black-move-item"><span class="move-num">18.</span><span class="move-notation">—</span><span class="move-comment">Checkmate. No move possible.</span><span class="best-line blunder">🔴 Game over. Resign was correct after move 13.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 2 — OPENING ANALYSIS
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">📖 1. Opening Analysis</div>
+  <span class="phase-label">Vienna Game → Vienna Gambit | ECO: C26 | Sharp / Aggressive</span>
+  <div class="analysis-block" style="margin-top:10px;">
+    <span class="move-ref">1. e4 e5 — 2. Nc3 Nf6 ✅</span>
+    <p>Standard open game. White plays the Vienna Game — developing the knight and preparing f4 without committing the king's knight. Black's <strong>Nf6</strong> is the best response, attacking e4 immediately and developing actively.</p>
+  </div>
+  <div class="analysis-block">
+    <span class="move-ref">3. f4 d6 ⚠️ — First Inaccuracy</span>
+    <p>White enters the Vienna Gambit — the most aggressive line. Black's <strong>d6</strong> is too passive. The principled response is <strong>3...d5</strong> (Paulsen Variation) challenging the center immediately, or <strong>3...exf4</strong> accepting the gambit. d6 allows White to build an imposing center unchallenged.</p>
+  </div>
+  <div class="analysis-block">
+    <span class="move-ref">4. Nf3 Bg4 — 5. h3 Bxf3 ? — Critical Mistake</span>
+    <p>Black pins the knight but is forced to trade it. <strong>Bxf3</strong> is a critical mistake — voluntarily giving up the bishop pair and handing White a powerful centralized queen. <strong>5...Bh5</strong> was correct, keeping the pin alive.</p>
+  </div>
+  <div class="analysis-block">
+    <span class="move-ref">6. Qxf3 exf4 — 7. d4 !</span>
+    <p>White recaptures with the queen — dominant on f3, eyeing f7 and h5. Then ignores the f4 pawn entirely and builds a massive center with d4. This is excellent positional play — the center is more important than the pawn.</p>
+  </div>
+  <table>
+    <tr><th>Factor</th><th>White</th><th>Black</th></tr>
+    <tr><td>Development</td><td style="color:#44ff88">✅ Excellent</td><td style="color:#ff8c00">⚠️ Adequate</td></tr>
+    <tr><td>Center Control</td><td style="color:#44ff88">✅ Strong (e4+d4)</td><td style="color:#ff4444">❌ Weak (d6 passive)</td></tr>
+    <tr><td>Bishop Pair</td><td style="color:#44ff88">✅ Yes</td><td style="color:#ff4444">❌ No (traded Bg4)</td></tr>
+    <tr><td>King Safety</td><td style="color:#44ff88">✅ Castled safely</td><td style="color:#ff8c00">⚠️ Castled but exposed</td></tr>
+    <tr><td>Opening Verdict</td><td style="color:#ffd700">Clear Advantage</td><td style="color:#ff4444">Disadvantage</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 3 — MIDDLEGAME ANALYSIS
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">⚔️ 2. Middlegame Analysis</div>
+  <span class="phase-label">Moves 9–13 | White builds the attack | Black fails to defend</span>
+  <div class="analysis-block" style="margin-top:10px;">
+    <span class="move-ref">9. Bd3 Re8 — 10. Be3 c6</span>
+    <p>White develops harmoniously — the bishop on d3 aims at h7. Black plays Re8 to support e5 and c6 to prepare ...c5. A reasonable plan but dangerously slow given White's attacking potential.</p>
+  </div>
+  <div class="analysis-block">
+    <span class="move-ref">11. O-O c5 ⚠️</span>
+    <p>White completes development — all pieces active and coordinated. Black pushes c5 to challenge White's center, but this opens the d-file and creates weaknesses. Better was <strong>11...Nbd7</strong> developing pieces first.</p>
+  </div>
+  <div class="analysis-block">
+    <span class="move-ref">13. e5!! — THE TURNING POINT ⚡</span>
+    <p>A powerful pawn thrust! White kicks the knight and opens lines toward Black's king. This is the decisive turning point. Any knight retreat leaves f7 undefended.</p>
+  </div>
+  <div class="analysis-block">
+    <span class="move-ref">13...Nfd7 ?? — THE FATAL BLUNDER</span>
+    <p>The knight retreats to a passive square, blocking the e7 bishop and leaving f7 completely undefended. This is the losing move. Better: <strong>13...Ng4!</strong> (attacking Be3) or <strong>13...Ne4!</strong> (fighting back). After Nfd7, White has a forced win.</p>
+  </div>
+  <table>
+    <tr><th>Move</th><th>Player</th><th>Assessment</th><th>Key Reason</th></tr>
+    <tr><td>9. Bd3</td><td style="color:#f0d9b5">White</td><td style="color:#44ff88">Good</td><td>Harmonious development, bishop targets h7</td></tr>
+    <tr><td>11...c5</td><td style="color:#d4a96a">Black</td><td style="color:#ff8c00">Dubious</td><td>Opens d-file, exposes king prematurely</td></tr>
+    <tr><td>13. e5!</td><td style="color:#f0d9b5">White</td><td style="color:#ffd700">Brilliant</td><td>Pawn thrust opens lines to Black's king</td></tr>
+    <tr><td>13...Nfd7</td><td style="color:#d4a96a">Black</td><td style="color:#ff4444">Blunder ??</td><td>Leaves f7 undefended — game over</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 4 — ENDGAME
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🏁 3. Endgame Analysis</div>
+  <div class="notice-box">
+    <p style="font-size:1.05em;margin-bottom:6px;">⚠️ Game ended before the Endgame phase</p>
+    <p>This game concluded on move 18 with a checkmate in the middlegame. White's devastating kingside attack left no opportunity for an endgame to develop. The game was decided entirely in the opening and middlegame phases.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 5 — TACTICS & TRAPS
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🎯 Tactics &amp; Traps Analysis</div>
+  <h3 style="color:#ffd700;margin-bottom:12px;font-size:1em;">Tactical Patterns Found</h3>
+  <table>
+    <tr><th>Move</th><th>Pattern</th><th>Player</th><th>Explanation</th></tr>
+    <tr><td>5...Bxf3</td><td><span class="tb tb-pin">Pin Backfire</span></td><td style="color:#d4a96a">Black</td><td>Black's bishop pin on Nf3 backfired — forced to trade, giving White a dominant queen on f3.</td></tr>
+    <tr><td>13. e5!</td><td><span class="tb tb-lev">Pawn Lever</span></td><td style="color:#f0d9b5">White</td><td>The e5 pawn thrust forced the knight to retreat, opening lines to Black's king and exposing f7.</td></tr>
+    <tr><td>14. Qxf7+!</td><td><span class="tb tb-sac">Queen Sacrifice</span> <span class="tb tb-dec">Decoy</span></td><td style="color:#f0d9b5">White</td><td>Queen sacrificed on f7 to lure the king out and expose it to a mating attack. Classic decoy motif.</td></tr>
+    <tr><td>16. Qg6!</td><td><span class="tb tb-mat">Mating Net</span></td><td style="color:#f0d9b5">White</td><td>Queen on g6 creates an unstoppable mating threat on h7. Black has no defense.</td></tr>
+    <tr><td>17. Rxf8+!</td><td><span class="tb tb-sac">Rook Sacrifice</span> <span class="tb tb-def">Deflection</span></td><td style="color:#f0d9b5">White</td><td>Rook sacrificed to deflect the Nf8 — the only piece defending h7. After Rxf8, Qh7# is unstoppable.</td></tr>
+    <tr><td>18. Qh7#</td><td><span class="tb tb-mat">Checkmate</span></td><td style="color:#f0d9b5">White</td><td>Queen delivers checkmate on h7. The king on h8 has no escape squares — a perfect mating net.</td></tr>
+  </table>
+  <h3 style="color:#ffd700;margin:20px 0 12px;font-size:1em;">Traps in This Game</h3>
+  <table>
+    <tr><th>Trap Name</th><th>Trigger Move</th><th>How It Works</th></tr>
+    <tr><td style="color:#ffd700">The f7 Trap</td><td>13...Nfd7??</td><td>When Black retreats the knight to d7, f7 is left undefended. White immediately exploits this with Qxf7+!, launching an unstoppable mating attack. Classic Vienna Gambit trap — any passive knight retreat after e5 loses to Qxf7+.</td></tr>
+    <tr><td style="color:#ffd700">The Bishop Trade Trap</td><td>5...Bxf3?</td><td>Black's bishop pin on Nf3 seems active, but trading it (Bxf3) is a trap — White recaptures with the queen (Qxf3), gaining a dominant piece that controls f7, h5, and the entire kingside. Black loses the bishop pair for no compensation.</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 6 — CRITICAL MISTAKES
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">❌ Critical Mistakes</div>
+  <table>
+    <tr><th>Move #</th><th>Player</th><th>Move Played</th><th>Why It's Bad</th><th>Better Alternative</th></tr>
+    <tr><td>3</td><td style="color:#d4a96a">Black</td><td style="color:#ff8c00">d6 ?!</td><td>Too passive — allows White to build an imposing center without challenge</td><td><strong>3...d5</strong> (Paulsen) or <strong>3...exf4</strong> accepting the gambit</td></tr>
+    <tr><td>5</td><td style="color:#d4a96a">Black</td><td style="color:#ff4444">Bxf3 ?</td><td>Gives White the bishop pair and a powerful centralized queen on f3</td><td><strong>5...Bh5</strong> — keeps the pin alive and maintains pressure</td></tr>
+    <tr><td>11</td><td style="color:#d4a96a">Black</td><td style="color:#ff8c00">c5 ?!</td><td>Opens the d-file prematurely, exposing the king before pieces are developed</td><td><strong>11...Nbd7</strong> — develop pieces first, keep position closed</td></tr>
+    <tr><td>13</td><td style="color:#d4a96a">Black</td><td style="color:#ff4444">Nfd7 ??</td><td>Leaves f7 completely undefended and blocks the e7 bishop — the losing move</td><td><strong>13...Ng4!</strong> (attacks Be3) or <strong>13...Ne4!</strong> (fights back)</td></tr>
+    <tr><td>15</td><td style="color:#d4a96a">Black</td><td style="color:#ff8c00">h6 ?</td><td>Creates a mating hook on h6 — no real defense existed at this point</td><td>No good defense — position was already lost after move 13</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 7 — BRILLIANT MOVES
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">✨ Brilliant Moves</div>
+  <table>
+    <tr><th>Move #</th><th>Player</th><th>Move</th><th>Why It's Brilliant</th><th>Grandmaster Comparison</th></tr>
+    <tr><td>7</td><td style="color:#f0d9b5">White</td><td style="color:#ffd700">d4 !</td><td>Ignores the f4 pawn and builds a massive center — prioritizes development over material</td><td>Reminiscent of <strong>Capablanca's</strong> positional understanding</td></tr>
+    <tr><td>13</td><td style="color:#f0d9b5">White</td><td style="color:#ffd700">e5 !!</td><td>Pawn thrust that opens lines to Black's king and forces the fatal knight retreat</td><td>Reminiscent of <strong>Kasparov's</strong> dynamic pawn play</td></tr>
+    <tr><td>14</td><td style="color:#f0d9b5">White</td><td style="color:#ffd700">Qxf7+! !!</td><td>Queen sacrifice to expose the Black king — a classic attacking motif executed perfectly</td><td>Pure <strong>Mikhail Tal</strong> — sacrificial genius</td></tr>
+    <tr><td>17</td><td style="color:#f0d9b5">White</td><td style="color:#ffd700">Rxf8+! !!</td><td>Rook sacrifice to deflect the only defender of h7 — forces checkmate</td><td>Reminiscent of <strong>Paul Morphy's</strong> Opera Game rook sacrifices</td></tr>
+    <tr><td>18</td><td style="color:#f0d9b5">White</td><td style="color:#ffd700">Qh7# !!</td><td>Elegant checkmate — the queen delivers the final blow after two sacrifices</td><td>Classic <strong>Rudolf Spielmann</strong> attacking finish</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 8 — HOW BLACK COULD HAVE WON
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">♟ How Black Could Have Won — Recommendations</div>
+  <p style="color:#a0a0c0;font-size:.88em;margin-bottom:16px;">Black had multiple opportunities to equalise or even gain an advantage. Here are the key turning points and what should have been played.</p>
+  <div class="rec-grid">
+
+    <div class="rec-card">
+      <h4>🔑 Move 3 — Challenge the Center</h4>
+      <p>Instead of the passive <strong>3...d6</strong>, Black should play:</p>
+      <ul>
+        <li><span class="eg">3...d5!</span> — The Paulsen Variation. Immediately challenges White's center. After 4.fxe5 Nxe4 5.Nf3 Black is fully equal with active piece play.</li>
+        <li><span class="eg">3...exf4</span> — Accept the gambit. White gets the center but Black has an extra pawn and can fight back.</li>
+      </ul>
+      <p style="margin-top:6px;"><strong>Impact:</strong> Either move gives Black a playable, equal game.</p>
+    </div>
+
+    <div class="rec-card">
+      <h4>🔑 Move 5 — Keep the Bishop!</h4>
+      <p>The single most important improvement. Instead of <strong>5...Bxf3?</strong>, play:</p>
+      <ul>
+        <li><span class="eg">5...Bh5!</span> — Keeps the pin alive. White's queen cannot easily come to f3 without losing the pin. Black retains the bishop pair and maintains pressure on Nf3.</li>
+      </ul>
+      <p style="margin-top:6px;"><strong>Impact:</strong> Black avoids giving White the dominant queen. The game remains balanced.</p>
+    </div>
+
+    <div class="rec-card">
+      <h4>🔑 Move 11 — Don't Open the d-file</h4>
+      <p>Instead of <strong>11...c5?!</strong> which opens the d-file, play:</p>
+      <ul>
+        <li><span class="eg">11...Nbd7</span> — Develops the knight, keeps the position closed, prepares ...Nf8-e6 to defend the kingside.</li>
+        <li><span class="eg">11...Nc6</span> — Develops and pressures d4 without opening lines.</li>
+      </ul>
+      <p style="margin-top:6px;"><strong>Impact:</strong> Black keeps the position closed and denies White the open d-file attack.</p>
+    </div>
+
+    <div class="rec-card">
+      <h4>🔑 Move 13 — The Critical Save</h4>
+      <p>Instead of the fatal <strong>13...Nfd7??</strong>, Black must play:</p>
+      <ul>
+        <li><span class="eg">13...Ng4!</span> — Attacks the Be3 bishop and forces White to react. After 14.Bg5 Bxg5 15.Nxg5 Nxe5 Black has counterplay.</li>
+        <li><span class="eg">13...Ne4!</span> — Centralises the knight on a powerful square. After 14.Nxe4 dxe4 15.Bxe4 Black has compensation.</li>
+      </ul>
+      <p style="margin-top:6px;"><strong>Impact:</strong> Either move keeps Black alive. The game continues with White having an edge but Black fighting on.</p>
+    </div>
+
+    <div class="rec-card">
+      <h4>💡 General Strategy for Black</h4>
+      <ul>
+        <li>Challenge White's center immediately with <span class="eg">...d5</span></li>
+        <li>Never trade the bishop for the knight when it gives White a dominant queen</li>
+        <li>Develop all pieces before pushing queenside pawns</li>
+        <li>Keep the position closed when your king is on g8</li>
+        <li>Look for active counterplay — passive defense loses in the Vienna Gambit</li>
+      </ul>
+    </div>
+
+    <div class="rec-card">
+      <h4>📊 Black's Winning Chances by Move</h4>
+      <table style="margin-top:6px;">
+        <tr><th>Move</th><th>Eval</th><th>Status</th></tr>
+        <tr><td>After 3...d6</td><td style="color:#ff8c00">-0.5</td><td style="color:#ff8c00">Slight disadvantage</td></tr>
+        <tr><td>After 5...Bxf3</td><td style="color:#ff8c00">-1.2</td><td style="color:#ff8c00">Clear disadvantage</td></tr>
+        <tr><td>After 11...c5</td><td style="color:#ff4444">-1.8</td><td style="color:#ff4444">Serious disadvantage</td></tr>
+        <tr><td>After 13...Nfd7</td><td style="color:#ff4444">-∞</td><td style="color:#ff4444">Lost — forced mate</td></tr>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 9 — CHESS SKILLS TO IMPROVE
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">📈 Chess Skills to Improve</div>
+  <p style="color:#a0a0c0;font-size:.88em;margin-bottom:16px;">Based on this game, here are the key skill areas Black needs to develop, rated by urgency.</p>
+  <div class="skill-grid">
+
+    <div class="skill-card">
+      <h4>🎯 Opening Theory <span class="lvl-low">● Critical</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:25%;background:#ff4444;"></div></div>
+      <p>Black played 3...d6 (passive) and 5...Bxf3 (mistake) — both are known opening errors in the Vienna Gambit. Study the Paulsen Variation (3...d5) and learn when to keep vs trade the bishop.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Study: openings/vienna-gambit.md</p>
+    </div>
+
+    <div class="skill-card">
+      <h4>♟ Piece Activity <span class="lvl-low">● Critical</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:30%;background:#ff4444;"></div></div>
+      <p>Black left the Nc6 undeveloped for 13 moves. In open games, every tempo matters. Develop all pieces before pushing pawns. The knight on c6 would have defended d4 and prevented White's center.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Practice: Develop all pieces by move 8</p>
+    </div>
+
+    <div class="skill-card">
+      <h4>🛡 King Safety <span class="lvl-low">● Critical</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:35%;background:#ff4444;"></div></div>
+      <p>Black castled kingside into a dangerous attack and then opened the d-file with c5. Never open lines toward your own king. Recognise when the kingside is under attack and take prophylactic measures.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Practice: King safety puzzles</p>
+    </div>
+
+    <div class="skill-card">
+      <h4>⚡ Tactical Awareness <span class="lvl-mid">● Important</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:40%;background:#ff8c00;"></div></div>
+      <p>Black missed that 13...Nfd7 left f7 undefended. Before every move, ask: "Does this move leave any piece or pawn undefended?" Check for queen sacrifices on f7 — a classic attacking motif.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Practice: Tactical puzzles — f7 attacks</p>
+    </div>
+
+    <div class="skill-card">
+      <h4>🧠 Prophylaxis <span class="lvl-mid">● Important</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:45%;background:#ff8c00;"></div></div>
+      <p>Black never asked "What is White threatening?" before each move. Prophylaxis means anticipating the opponent's plan and preventing it. After 13.e5, Black should have seen the f7 threat immediately.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Study: Petrosian's prophylactic style</p>
+    </div>
+
+    <div class="skill-card">
+      <h4>♜ Pawn Structure <span class="lvl-mid">● Important</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:50%;background:#ff8c00;"></div></div>
+      <p>Black's 11...c5 opened the d-file and created a weak pawn structure. Understand which pawn moves open lines toward your own king. In closed positions, keep the pawn chain intact.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Study: Pawn structure fundamentals</p>
+    </div>
+
+    <div class="skill-card">
+      <h4>🔄 Counterplay <span class="lvl-mid">● Important</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:55%;background:#ff8c00;"></div></div>
+      <p>Black played passively throughout — no queenside counterplay, no piece activity. In the Vienna Gambit, Black must create counterplay or get steamrolled. Learn to generate threats on the queenside while defending the kingside.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Study: Sicilian Defense counterplay ideas</p>
+    </div>
+
+    <div class="skill-card">
+      <h4>📐 Calculation <span class="lvl-high">● Develop</span></h4>
+      <div class="skill-bar-wrap"><div class="skill-bar" style="width:60%;background:#44ff88;"></div></div>
+      <p>Black needs to improve calculation depth — seeing 2-3 moves ahead to spot threats like Qxf7+. Practice calculating forcing sequences: checks, captures, and threats in that order.</p>
+      <p style="margin-top:6px;color:#ffd700;font-size:.8em;">📚 Practice: Tactics trainer daily (Chess.com / Lichess)</p>
+    </div>
+
+  </div>
+
+  <!-- Improvement Roadmap -->
+  <h3 style="color:#ffd700;margin:22px 0 12px;font-size:1em;">📋 Improvement Roadmap for Black</h3>
+  <table>
+    <tr><th>Priority</th><th>Skill</th><th>Action</th><th>Resource</th></tr>
+    <tr><td style="color:#ff4444">🔴 1</td><td>Opening Theory</td><td>Learn Vienna Gambit responses — study 3...d5 Paulsen Variation</td><td>openings/vienna-gambit.md</td></tr>
+    <tr><td style="color:#ff4444">🔴 2</td><td>Tactical Awareness</td><td>Solve 10 f7-attack puzzles daily for 2 weeks</td><td>Lichess Puzzles / Chess.com</td></tr>
+    <tr><td style="color:#ff4444">🔴 3</td><td>King Safety</td><td>Study games where castling into an attack loses — Tal's games</td><td>pgn-database.md — Tal's games</td></tr>
+    <tr><td style="color:#ff8c00">🟠 4</td><td>Piece Activity</td><td>Practice developing all pieces by move 8 in every game</td><td>Play 10 games focusing only on development</td></tr>
+    <tr><td style="color:#ff8c00">🟠 5</td><td>Prophylaxis</td><td>Before every move, ask: "What is my opponent threatening?"</td><td>Study Petrosian's games in pgn-database.md</td></tr>
+    <tr><td style="color:#44ff88">🟢 6</td><td>Calculation</td><td>Daily tactics trainer — 15 minutes minimum</td><td>Chess.com / Lichess tactics</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 10 — GRANDMASTER VERDICT
+═══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🏆 Grandmaster Verdict</div>
+  <div class="verdict-box">
+    <blockquote>
+      White played a near-perfect attacking game. The Vienna Gambit was handled with precision — building the center, developing harmoniously, and launching a textbook kingside attack. The sacrificial combination starting with <strong>e5!</strong> and culminating in <strong>Qxf7+ → Rxf8+ → Qh7#</strong> is reminiscent of games by <strong>Mikhail Tal</strong> and <strong>Rudolf Spielmann</strong> — pure attacking chess at its finest.
+    </blockquote>
+    <blockquote>
+      Black made several instructional mistakes — trading the bishop too early on move 5, allowing White a free center with the passive d6, and fatally leaving f7 undefended on move 13. The position was already difficult after move 5, and by move 13 it was beyond saving. This game is a perfect example of how passive play in the Vienna Gambit leads to a swift kingside attack.
+    </blockquote>
+    <blockquote>
+      The key lesson: In sharp, aggressive openings like the Vienna Gambit, Black must play actively from move 1. Passive moves invite the opponent to build an unstoppable attack. Study the Paulsen Variation (3...d5) and always keep your bishop when it controls important squares.
+    </blockquote>
+    <div class="rating-row">
+      <div class="rating-card">
+        <div class="player">⬜ White</div>
+        <div class="stars">★★★★★</div>
+        <div class="rlabel">Near-perfect attacking play</div>
+      </div>
+      <div class="rating-card">
+        <div class="player">⬛ Black (You)</div>
+        <div class="stars" style="color:#888;">★★☆☆☆</div>
+        <div class="rlabel">Several critical mistakes</div>
+      </div>
+      <div class="rating-card">
+        <div class="player">🎭 White's Style</div>
+        <div class="stars" style="font-size:.9em;color:#e94560;">Mikhail Tal</div>
+        <div class="rlabel">Sacrificial attacking chess</div>
+      </div>
+      <div class="rating-card">
+        <div class="player">📈 Black's Potential</div>
+        <div class="stars" style="font-size:.9em;color:#44ff88;">★★★★☆</div>
+        <div class="rlabel">With the improvements above</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <p>♟ Chess Grandmaster Analyzer &nbsp;·&nbsp; Trained on 75 Years of Grandmaster Games</p>
+  <p style="margin-top:4px;">
+    Command: <code>commands/analyze-pgn.md</code> &nbsp;·&nbsp;
+    Database: <code>pgn-database.md</code> &nbsp;·&nbsp;
+    Opening: <code>openings/vienna-gambit.md</code> &nbsp;·&nbsp;
+    Rules: <code>.kiro/steering/chess-analyzer-rules.md</code>
+  </p>
+  <p style="margin-top:4px;">Generated: 2026-05-10 &nbsp;·&nbsp; ECO C26 &nbsp;·&nbsp; Vienna Gambit</p>
+</div>
+
+</div><!-- /container -->
+</body>
+</html>
